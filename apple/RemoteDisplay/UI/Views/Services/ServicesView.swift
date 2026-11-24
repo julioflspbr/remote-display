@@ -15,17 +15,32 @@ struct ServicesView: View {
 	var body: some View {
 		VStack {
 			ForEach(viewModel.services) { service in
-				ServiceButton(image: service.icon, color: service.status.color, isTransient: service.status.isTransient)
-					.frame(width: 30, height: 30)
+				ServiceButton(
+					image: service.icon,
+					color: service.status.color,
+					isTransient: service.status.isTransient,
+					action: {
+						self.executeSafe {
+							try await viewModel.callToAction(for: service)
+						}
+					}
+				)
+				.frame(width: 30, height: 30)
 			}
 		}
 		.onChange(of: serviceController, initial: true) {
-			Task {
-				do {
-					try await self.viewModel.setServiceController(self.serviceController)
-				} catch {
-					await self.alertController?.stack(error: error)
-				}
+			self.executeSafe {
+				try await self.viewModel.setServiceController(self.serviceController)
+			}
+		}
+	}
+
+	private func executeSafe(_ command: @escaping () async throws -> Void) {
+		Task {
+			do {
+				try await command()
+			} catch {
+				await self.alertController?.stack(error: error)
 			}
 		}
 	}

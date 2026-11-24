@@ -14,18 +14,13 @@ final class ServiceController {
 	private(set) var status: Services.Status = .unavailable
 
 	@Persist(key: "service.selected")
-	private var selectedServiceName: String? = nil
+	private var selectedServiceID: String? = nil
 
 	private var selectedService: (any Services.Service)? {
-		get {
-			guard let selectedServiceName else {
-				return nil
-			}
-			return self.builtIn[selectedServiceName]
+		guard let selectedServiceID else {
+			return nil
 		}
-		set {
-			self.selectedServiceName = newValue?.id
-		}
+		return self.builtIn[selectedServiceID]
 	}
 
 	init(dependencies: Dependencies) {
@@ -84,16 +79,16 @@ final class ServiceController {
 		return newStream
 	}
 
-	func connect(to service: any Services.Service) async throws {
+	func connect(toServiceWithID serviceID: String) async throws {
 		self.status = .connecting
-		self.selectedService = service
+		self.selectedServiceID = serviceID
 		try await self.selectedService?.connect()
 		self.status = .connected
 	}
 
 	func disconnect() async throws {
 		self.status = .disconnecting
-		self.selectedService = nil
+		self.selectedServiceID = nil
 		try await self.selectedService?.disconnect()
 		self.status = .disconnected
 	}

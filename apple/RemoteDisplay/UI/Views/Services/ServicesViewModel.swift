@@ -16,11 +16,13 @@ final class ServicesViewModel {
 	}
 
 	private var _services: [String: DisplayService] = [:]
+	private var serviceController: ServiceController?
 	var services: [DisplayService] {
 		Array(_services.values)
 	}
 
 	func setServiceController(_ controller: ServiceController?) async throws {
+		self.serviceController = controller
 		guard let controller else {
 			return
 		}
@@ -37,6 +39,19 @@ final class ServicesViewModel {
 		}
 		await controller.setDelegate(self)
 		try await controller.autoConnect()
+	}
+
+	func callToAction(for service: DisplayService) async throws {
+		switch service.status {
+			case .available, .disconnected:
+				try await self.serviceController?.connect(toServiceWithID: service.id)
+			case .connected:
+				try await self.serviceController?.disconnect()
+			case .failure(let error):
+				throw error
+			default:
+				break
+		}
 	}
 }
 
