@@ -17,8 +17,7 @@ struct ServicesView: View {
 			ForEach(viewModel.services) { service in
 				ServiceButton(
 					image: service.icon,
-					color: service.status.color,
-					isTransient: service.status.isTransient,
+					status: service.status,
 					action: {
 						self.executeSafe {
 							try await viewModel.callToAction(for: service)

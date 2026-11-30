@@ -36,6 +36,42 @@
           }
         }
       }
+    },
+    "SMOKE_SERVICE_TOGGLE_FAILURE_ON_CONNECTION" : {
+      "comment" : "Label for the Smoke Service - 'Failure on connection' toggle",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fail on connection"
+          }
+        }
+      }
+    },
+    "SMOKE_SERVICE_TOGGLE_FAILURE_ON_DISCONNECTION" : {
+      "comment" : "Label for the Smoke Service - 'Failure on disconnection' toggle",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fail on disconnection"
+          }
+        }
+      }
+    },
+    "SMOKE_SERVICE_TOGGLE_FAILURE_ON_SEARCH" : {
+      "comment" : "Label for the Smoke Service - 'Fail on search' toggle",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fail on search"
+          }
+        }
+      }
     }
   },
   "version" : "1.2"

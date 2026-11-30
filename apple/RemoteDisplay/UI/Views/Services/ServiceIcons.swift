@@ -15,7 +15,20 @@ extension Services {
 }
 
 extension Services.Status {
-	var color: Color {
+	var transientColor: Color? {
+		switch self {
+			case .searching:
+				Color.Service.unavailable
+			case .connecting:
+				Color.Service.unavailable
+			case .disconnecting:
+				Color.Service.connected
+			default:
+				nil
+		}
+	}
+
+	var finalColor: Color {
 		switch self {
 			case .unavailable, .disconnecting, .disconnected:
 				Color.Service.unavailable
@@ -25,15 +38,6 @@ extension Services.Status {
 				Color.Service.connected
 			case .failure:
 				Color.Service.failed
-		}
-	}
-
-	var isTransient: Bool {
-		switch self {
-			case .disconnecting, .searching, .connecting:
-				true
-			case .unavailable, .disconnected, .available, .connected, .failure:
-				false
 		}
 	}
 }

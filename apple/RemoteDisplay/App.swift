@@ -15,19 +15,22 @@ struct App: SwiftUI.App {
 
 	var body: some Scene {
 		WindowGroup {
-			ContentView()
-				.task {
-					self.serviceController = await Dependencies.serviceController()
-				}
-				.task {
-					self.keyboardController = Dependencies.keyboardController()
-				}
-				.task {
-					self.alertController = Dependencies.alertController()
-				}
-				.environment(\.keyboardController, keyboardController)
-				.environment(\.serviceController, serviceController)
-				.environment(\.alertController, alertController)
+			ZStack(alignment: .bottom) {
+				ContentView()
+				DebugView()
+			}
+			.task {
+				self.serviceController = await Dependencies.serviceController()
+			}
+			.task {
+				self.keyboardController = Dependencies.keyboardController()
+			}
+			.task {
+				self.alertController = Dependencies.alertController()
+			}
+			.environment(\.keyboardController, keyboardController)
+			.environment(\.serviceController, serviceController)
+			.environment(\.alertController, alertController)
 		}
 	}
 }

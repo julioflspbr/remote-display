@@ -36,15 +36,6 @@
           }
         }
       }
-    },
-    "SIMULATION_SERVICE_CONNECTION_FAILURE" : {
-
-    },
-    "SIMULATION_SERVICE_DISCONNECTION_FAILURE" : {
-
-    },
-    "SIMULATION_SERVICE_SEARCH_FAILURE" : {
-
     }
   },
   "version" : "1.2"

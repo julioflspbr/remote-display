@@ -9,20 +9,24 @@ import SwiftUI
 
 struct ServiceButton: View {
 	let image: Image
-	let color: Color
-	let isTransient: Bool
+	let status: Services.Status
 	let action: () -> Void
 
+	@State private var colorAnimator: ServiceColorAnimator
+
+	init(image: Image, status: Services.Status, action: @escaping () -> Void) {
+		self.image = image
+		self.status = status
+		self.action = action
+		_colorAnimator = State(initialValue: ServiceColorAnimator(status: status))
+	}
+
 	var body: some View {
-		Group {
-			if isTransient {
-				ServiceButtonContent(image: image, color: color)
-					.animation(.linear.repeatForever(autoreverses: true), value: color)
-			} else {
-				ServiceButtonContent(image: image, color: color)
+		ServiceButtonContent(image: image, color: colorAnimator.currentColor)
+			.onTapGesture(perform: action)
+			.onChange(of: status, initial: true) {
+				self.colorAnimator.status = self.status
 			}
-		}
-		.onTapGesture(perform: action)
 	}
 }
 
@@ -47,61 +51,79 @@ struct ServiceButtonContent: View {
 	}
 }
 
-#Preview {
-	struct ServiceButtonSteadyPreview: View {
-		let image: Image
-		let color: Color
+@Observable @MainActor
+private final class ServiceColorAnimator {
+	private(set) var currentColor: Color
 
-		var body: some View {
-			ServiceButton(image: image, color: color, isTransient: false, action: {})
+	@ObservationIgnored var status: Services.Status {
+		didSet {
+			self.animate()
 		}
 	}
 
-	struct ServiceButtonTransientPreview: View {
-		let image: Image
-		let colorOne: Color
-		let colorTwo: Color
+	@ObservationIgnored private var animationTask: Task<Void, Never>?
 
-		@State private var current: Color
+	init(status: Services.Status) {
+		self.status = status
+		self.currentColor = self.status.transientColor ?? self.status.finalColor
+		self.animate()
+	}
 
-		init(image: Image, colorOne: Color, colorTwo: Color) {
-			self.image = image
-			self.colorOne = colorOne
-			self.colorTwo = colorTwo
-			_current = State(initialValue: colorOne)
-		}
+	private func animate() {
+		self.animationTask?.cancel()
 
-		var body: some View {
-			ServiceButton(image: image, color: current, isTransient: true, action: {})
-				.onAppear {
-					current = colorTwo
+		if let transientColor = status.transientColor {
+			self.animationTask = Task {
+				await withCheckedContinuation { @MainActor continuation in
+					withAnimation(.linear) {
+						if self.currentColor == transientColor {
+							self.currentColor = self.status.finalColor
+						} else {
+							self.currentColor = transientColor
+						}
+					} completion: {
+						continuation.resume()
+					}
 				}
+				if !Task.isCancelled {
+					self.animate()
+				}
+			}
+		} else {
+			self.animationTask = nil
+			withAnimation(.linear.speed(2.0)) {
+				self.currentColor = self.status.finalColor
+			}
 		}
 	}
+}
 
+#Preview {
 	let size: CGFloat = 30
+	struct PreviewError: Error {
+	}
 
 	return Grid {
 		GridRow {
 			Group {
-				ServiceButtonSteadyPreview(image: .Service.smoke, color: .Service.unavailable)
-				ServiceButtonTransientPreview(image: .Service.smoke, colorOne: .Service.unavailable, colorTwo: .Service.available)
+				ServiceButton(image: .Service.smoke, status: .unavailable, action: {})
+				ServiceButton(image: .Service.smoke, status: .available, action: {})
 			}
 			.frame(width: size, height: size)
 		}
 
 		GridRow {
 			Group {
-				ServiceButtonSteadyPreview(image: .Service.wifi, color: .Service.failed)
-				ServiceButtonTransientPreview(image: .Service.wifi, colorOne: .Service.available, colorTwo: .Service.connected)
+				ServiceButton(image: .Service.wifi, status: .failure(PreviewError()), action: {})
+				ServiceButton(image: .Service.wifi, status: .connected, action: {})
 			}
 			.frame(width: size, height: size)
 		}
 
 		GridRow {
 			Group {
-				ServiceButtonSteadyPreview(image: .Service.bluetooth, color: .Service.connected)
-				ServiceButtonSteadyPreview(image: .Service.cloud, color: .Service.failed)
+				ServiceButton(image: .Service.bluetooth, status: .connected, action: {})
+				ServiceButton(image: .Service.cloud, status: .failure(PreviewError()), action: {})
 			}
 			.frame(width: size, height: size)
 		}
