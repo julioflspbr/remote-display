@@ -13,6 +13,7 @@ enum Services {
 		func search() async throws
 		func connect() async throws
 		func disconnect() async throws
+		func setDelegate(_ delegate: any Services.ServiceDelegate)
 	}
 
 	@ServiceActor

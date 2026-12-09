@@ -11,8 +11,6 @@ final class ServiceController {
 
 	private let searchStream = Multicast.ThrowingStreamer<any Services.Service, any Swift.Error>()
 
-	private(set) var status: Services.Status = .unavailable
-
 	@Persist(key: "service.selected")
 	private var selectedServiceID: String? = nil
 
@@ -44,6 +42,7 @@ final class ServiceController {
 		}
 	}
 
+	@discardableResult
 	func search() -> some Multicast.ThrowingStream<any Services.Service, any Swift.Error> {
 		let isAlreadySearching = self.searchStream.isStreaming
 		let newStream = self.searchStream.makeStream()
@@ -51,24 +50,16 @@ final class ServiceController {
 			Task {
 				do {
 					try await withThrowingTaskGroup(of: Void.self) { group in
-						self.status = .searching
 						for service in self.builtIn.values {
 							group.addTask {
 								try await ServiceActor.run {
 									try await service.search()
 									self.searchStream.send(service)
-
-									if service.status == .available {
-										self.status = .available
-									}
 								}
 							}
 						}
 
 						try await group.waitForAll()
-						if self.status != .available {
-							self.status = .unavailable
-						}
 						self.searchStream.finish()
 					}
 				} catch {
@@ -80,17 +71,13 @@ final class ServiceController {
 	}
 
 	func connect(toServiceWithID serviceID: String) async throws {
-		self.status = .connecting
 		self.selectedServiceID = serviceID
 		try await self.selectedService?.connect()
-		self.status = .connected
 	}
 
 	func disconnect() async throws {
-		self.status = .disconnecting
 		self.selectedServiceID = nil
 		try await self.selectedService?.disconnect()
-		self.status = .disconnected
 	}
 
 	func setDelegate(_ delegate: any Services.ServiceDelegate) {
